@@ -1,84 +1,148 @@
-# Antigravity Skills Manager
+# Antigravity Skills Manager | Skills 管理器
 
-A powerful, Git-based system to manage AI skills from multiple sources (PAI, Anthropic, Custom) with zero duplication.
+[English](#english) | [中文](#chinese)
 
-## 🚀 Quick Start
+---
 
-1. **Configure**: Edit `skills.conf` to enable skills.
-   ```ini
-   # Add your sources
-   [pai]
-   path = pai
-   
-   # Enable specific skills (uncomment)
-   pai-research-skill:Research
-   ```
+<a name="english"></a>
+## 🇬🇧 English
 
-2. **Sync**: Run the sync script.
-   ```bash
-   ./sync-skills.sh
-   ```
+### Background
+In the era of AI Agents, "Skills" are the executable capabilities that allow an agent to perform specific tasks—like searching the web, analyzing data, or generating art. However, these skills often reside in different repositories (e.g., PAI, Anthropic, or community repos), making them hard to manage centrally.
 
-3. **Done**: Skills are now available in `pai/` and `anthropic/`.
+**Antigravity Skills Manager** is a lightweight, Git-based tool designed to solve this problem. It allows you to:
+1.  **Centralize**: Pull skills from multiple sources into one `skills/` directory.
+2.  **Curate**: Enable only the specific skills you need (using Git Sparse Checkout) to keep your workspace clean.
+3.  **Sync**: Keep everything up-to-date with a single command.
 
-## ✨ Features
+### Features
+- **Multi-Source**: Support for PAI (Personal AI Infrastructure), Anthropic, and custom Git repositories.
+- **Zero Duplication**: No copying files. Skills are managed via Git submodules and sparse checkouts, ensuring you're always using the "real" files from the source.
+- **Config-Driven**: A simple `skills.conf` file controls which skills are active.
+- **Auto-Discovery**: The tool automatically scans connected repositories and lists available skills in your config file.
 
-- **Multi-Source**: Manage skills from PAI, Anthropic, or any Git repo.
-- **Zero Duplication**: Uses **Git Sparse Checkout** to only check out the enabled skills. No copying, no wasted disk space.
-- **Config-Driven**: Simple `skills.conf` file to control everything.
-- **Automated**: One command to update repos, manage config, and sync skills.
-- **Clean**: Disabled skills are automatically removed.
+### 🚀 Quick Start
 
-## 📂 Directory Structure
+1.  **Configure Sources**:
+    Edit `skills.conf` to define your skill sources (repositories).
+    ```ini
+    [pai]
+    url = https://github.com/danielmiessler/Personal_AI_Infrastructure.git
+    path = pai
+    branch = main
+    ```
+
+2.  **Sync & Discover**:
+    Run the sync script. This will pull the repos and populate `skills.conf` with available skills.
+    ```bash
+    ./sync-skills.sh
+    ```
+
+3.  **Enable Skills**:
+    Open `skills.conf` again. You will see a list of discovered skills (commented out). Uncomment the ones you want to use.
+    ```ini
+    # Available PAI Skills (auto-discovered, edit to enable/disable):
+    pai-research-skill:Research
+    # pai-art-skill:Art  <-- Uncomment to enable
+    ```
+
+4.  **Apply Changes**:
+    Run the sync script one more time to download the enabled skills.
+    ```bash
+    ./sync-skills.sh
+    ```
+
+### 📂 Directory Structure
 
 ```text
 skills/
-├── pai/                  # PAI Skills (Sparse Checkout)
-│   └── Packs/
+├── pai/                  # PAI Skills Source (Submodule)
+│   └── Packs/            # (Only enabled packs are visible here)
 │       ├── pai-research-skill/
 │       └── ...
-├── anthropic/            # Anthropic Skills (Sparse Checkout)
-│   └── skills/
+├── anthropic/            # Anthropic Skills Source (Submodule)
+│   └── skills/           # (Only enabled skills are visible here)
 │       ├── skill-creator/
 │       └── ...
-├── custom/               # Your Custom Skills (Local)
+├── custom/               # Directory for your own local skills
 ├── skills.conf           # Main Configuration File
-└── sync-skills.sh        # Sync Script
+└── sync-skills.sh        # The Magic Script
 ```
 
-## 🛠️ Configuration (`skills.conf`)
+---
 
-The configuration file supports multiple sources. Each source has:
-- `url`: Git repository URL
-- `path`: Local submodule path
-- `branch`: Git branch to track
+<a name="chinese"></a>
+## 🇨🇳 中文说明
 
-**Example:**
+### 背景介绍
+在 AI Agent（智能体）的时代，“技能 (Skills)” 是赋予 AI 执行特定任务（如联网搜索、数据分析、绘画等）的核心能力。然而，这些技能往往分散在不同的开源项目（如 PAI, Anthropic 官方库）中，难以统一管理和维护。
 
-```ini
-[pai]
-url = https://github.com/danielmiessler/Personal_AI_Infrastructure.git
-path = pai
-branch = main
+**Antigravity Skills Manager** 是一个轻量级的、基于 Git 的管理工具，旨在解决这个问题。它能帮你：
+1.  **统一管理**：将来自不同源（Source）的技能汇聚在一个 `skills/` 目录下。
+2.  **按需加载**：利用 Git Sparse Checkout 技术，只下载和显示你启用的技能，保持工作区整洁，避免冗余。
+3.  **一键同步**：一个命令即可保持所有技能与上游仓库同步。
 
-# Enabled Skills:
-pai-research-skill:Research
+### 核心特性
+- **多源支持**：支持配置多个技能源（如 PAI, Anthropic 或任何 Git 仓库）。
+- **零冗余**：不复制文件，而是使用 Git 子模块 (Submodule) 和稀疏检出 (Sparse Checkout) 直接映射源文件。
+- **配置驱动**：通过简单的 `skills.conf` 文件管理所有技能的启用/禁用。
+- **自动发现**：脚本会自动扫描源仓库，发现新技能并更新到你的配置文件中。
+
+### 🚀 快速开始
+
+1.  **配置源 (Sources)**：
+    编辑 `skills.conf` 文件，定义技能源（Git 仓库）。
+    ```ini
+    [pai]
+    url = https://github.com/danielmiessler/Personal_AI_Infrastructure.git
+    path = pai
+    branch = main
+    ```
+
+2.  **同步与发现**:
+    运行同步脚本。脚本会拉取代码并自动在配置文件中列出所有可用的技能。
+    ```bash
+    ./sync-skills.sh
+    ```
+
+3.  **启用技能**:
+    再次打开 `skills.conf`。你会看到脚本自动添加的技能列表（默认注释掉）。取消注释你需要的技能。
+    ```ini
+    # Available PAI Skills (auto-discovered, edit to enable/disable):
+    pai-research-skill:Research
+    # pai-art-skill:Art  <-- 取消注释以启用此技能
+    ```
+
+4.  **应用变更**:
+    再次运行同步脚本，下载并检出你刚才启用的技能。
+    ```bash
+    ./sync-skills.sh
+    ```
+
+### 📂 目录结构
+
+```text
+skills/
+├── pai/                  # PAI 技能源目录 (Submodule)
+│   └── Packs/            # (只有你启用的 Packs 会显示在这里)
+│       ├── pai-research-skill/
+│       └── ...
+├── anthropic/            # Anthropic 技能源目录 (Submodule)
+│   └── skills/           # (只有你启用的 Skills 会显示在这里)
+│       ├── skill-creator/
+│       └── ...
+├── custom/               # 用于存放你自己的本地技能
+├── skills.conf           # 主配置文件
+└── sync-skills.sh        # 同步脚本
 ```
 
-## 📦 How It Works
+### 常见问题 (FAQ)
 
-1. **Update**: Pulls latest changes from all Git submodules.
-2. **Discover**: Scans repositories for available skills (e.g. `SKILL.md`).
-3. **Configure**: Updates `skills.conf` with newly discovered skills (commented out).
-4. **Checkout**: Applies Git Sparse Checkout to only bring in the skills you enabled.
+**Q: 为什么我在目录里看不到某个技能？**
+A: 请检查 `skills.conf` 中该技能是否已取消注释（启用）。修改后，**必须**重新运行 `./sync-skills.sh` 才能生效。
 
-## ❓ Troubleshooting
+**Q: 如何添加新的技能源？**
+A: 在 `skills.conf` 中添加一个新的 `[section]`，包含 `url` 和 `path`，然后运行脚本即可。
 
-**Q: A skill is enabled in config but missing in directory.**
-A: Check for leading/trailing spaces in `skills.conf`. Run `./sync-skills.sh` again to apply changes.
-
-**Q: How do I add a new skill source?**
-A: Add a new section `[source-name]` in `skills.conf` with `url` and `path`. Run `./sync-skills.sh` to initialize.
-
-**Q: How to reset?**
-A: If things get messy, you can delete the submodule directory (e.g. `rm -rf pai`) and run `./sync-skills.sh` to re-initialize.
+**Q: 如果环境乱了怎么办？**
+A: 你可以直接删除出问题的子目录（例如 `rm -rf pai`），然后重新运行 `./sync-skills.sh`，脚本会自动重新初始化。
