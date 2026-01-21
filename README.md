@@ -1,57 +1,91 @@
-# Antigravity Skills Repository
+# Skills Configuration Management
 
-Personal collection of AI Agent Skills for Google Antigravity IDE.
+Configuration-driven PAI Skills management using Shell scripts.
 
-## Structure
-
-- `pai/` - PAI official repository (Git submodule)
-- `.gitignore` - Controls which PAI skills are loaded
-- Custom skills in their own directories
-
-## Enabled PAI Skills
-
-Currently enabled (via .gitignore):
-- ✅ Research - Multi-source research assistant
-- ✅ FirstPrinciples - First principles analysis
-- ✅ Prompting - Meta-prompting system
-- ✅ Art - Image generation
-- ✅ Browser - Browser automation
-
-## Managing Skills
-
-### Enable a new PAI Skill
-
-Edit `.gitignore` and add:
-```
-!pai/Packs/pai-skillname-skill/src/skills/
-```
-
-### Disable a PAI Skill
-
-Remove the `!` line from `.gitignore`
-
-### Create custom Skill
-
-Create a new directory with `SKILL.md`:
-```bash
-mkdir MyCustomSkill
-# Create MyCustomSkill/SKILL.md
-```
-
-### Customize a PAI Skill
-
-1. Copy from `pai/` to top level
-2. Remove the `!` line from `.gitignore` for that skill
-3. Modify as needed
-
-## Update PAI
+## Quick Start
 
 ```bash
-git submodule update --remote pai
-git commit -am "Update PAI to latest"
+# Sync skills from config
+./sync-skills.sh
+
+# Update PAI and sync
+./sync-skills.sh --update-pai
+
+# Check status
+./sync-skills.sh --status
 ```
 
-## Setup Date
+## Files
 
-- Initialized: 2026-01-21
-- PAI Version: Latest (main branch)
+- `skills.conf` - Configuration (which skills to enable)
+- `sync-skills.sh` - Sync script
+- `pai/` - PAI Git submodule
+
+## Configuration: `skills.conf`
+
+Simple text format:
+```
+pack-name:SkillName
+```
+
+Example:
+```
+pai-research-skill:Research
+pai-art-skill:Art
+# pai-council-skill:Council  # Disabled
+```
+
+## Usage
+
+### Sync Skills
+```bash
+./sync-skills.sh
+```
+
+### Update PAI First
+```bash
+./sync-skills.sh --update-pai
+```
+
+### Check Status
+```bash
+./sync-skills.sh --status
+```
+
+### Clean Removed Skills
+```bash
+./sync-skills.sh --clean
+```
+
+## Enable New Skill
+
+1. Edit `skills.conf`:
+   ```
+   pai-council-skill:Council
+   ```
+
+2. Sync:
+   ```bash
+   ./sync-skills.sh
+   ```
+
+## Disable Skill
+
+1. Comment out in `skills.conf`:
+   ```
+   # pai-council-skill:Council
+   ```
+
+2. Optionally clean:
+   ```bash
+   ./sync-skills.sh --clean
+   ```
+
+## Features
+
+✅ Automatic backups (`.backups/`)  
+✅ Preserves customizations  
+✅ Creates origin metadata  
+✅ Clean unused skills  
+✅ Simple text config  
+✅ Pure Shell (no dependencies)
