@@ -138,12 +138,10 @@ discover_skills() {
             ;;
         anthropic)
             # Anthropic structure: skills/*
-            if [ -d "$SCRIPT_DIR/$path" ]; then
-                find "$SCRIPT_DIR/$path" -maxdepth 1 -type d ! -name ".*" ! -name "$path" | while read dir; do
-                    if [ -f "$dir/SKILL.md" ]; then
-                        local skill_name=$(basename "$dir")
-                        echo "$skill_name:$skill_name"
-                    fi
+            if [ -d "$SCRIPT_DIR/$path/skills" ]; then
+                find "$SCRIPT_DIR/$path/skills" -maxdepth 1 -type d -exec test -f {}/SKILL.md \; -print | while read dir; do
+                    local skill_name=$(basename "$dir")
+                    echo "$skill_name:$skill_name"
                 done
             fi
             ;;
@@ -169,7 +167,7 @@ sync_skill() {
             local src="$SCRIPT_DIR/$path/Packs/$pack/src/skills/$skill_name"
             ;;
         anthropic)
-            local src="$SCRIPT_DIR/$path/$pack"
+            local src="$SCRIPT_DIR/$path/skills/$pack"
             ;;
         *)
             print_warning "Unknown source type: $source"
