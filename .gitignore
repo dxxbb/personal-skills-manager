@@ -1,0 +1,30 @@
+# ========================================
+# PAI Skills 精确控制
+# ========================================
+
+# 默认：屏蔽所有 PAI Skills
+pai/Packs/*/src/skills/
+
+# 启用：核心推荐 Skills
+!pai/Packs/pai-research-skill/src/skills/
+!pai/Packs/pai-firstprinciples-skill/src/skills/
+!pai/Packs/pai-prompting-skill/src/skills/
+!pai/Packs/pai-art-skill/src/skills/
+!pai/Packs/pai-browser-skill/src/skills/
+
+# 注意：如果你创建了定制版本（如 Browser/），
+# 请删除上面对应的 ! 规则以避免重复加载
+
+# ========================================
+# 其他标准忽略
+# ========================================
+.DS_Store
+*.tmp
+*.log
+.env
+secrets/
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+venv/
