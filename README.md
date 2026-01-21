@@ -1,30 +1,25 @@
-# Skills Directory - Multi-Source Management
+# Skills - Multi-Source Management
 
-Manage skills from multiple Git repositories with auto-discovery and selective syncing.
+Manage skills from multiple Git repositories.
 
-## Directory Structure
+## Quick Start
 
-```
-skills/
-├── pai-skills/          # Synced from PAI
-├── anthropic-skills/    # Synced from Anthropic  
-├── custom/              # Your custom skills
-├── pai/                 # PAI submodule (auto-managed)
-├── anthropic-skills/    # Anthropic submodule (auto-managed)
-├── skills.conf          # Configuration (what to sync)
-└── sync-skills.sh       # Sync script
+```bash
+# Sync all enabled skills (auto-updates repos)
+./sync-skills.sh
+
+# List available skills
+./sync-skills.sh --list
 ```
 
 ## Configuration: `skills.conf`
-
-Supports multiple skill sources:
 
 ```ini
 [pai]
 url = https://github.com/danielmiessler/Personal_AI_Infrastructure.git
 path = pai
 
-# Enable/disable skills by commenting:
+# Comment/uncomment to enable/disable
 pai-research-skill:Research
 # pai-council-skill:Council  # Disabled
 ```
@@ -35,42 +30,39 @@ pai-research-skill:Research
 ```bash
 ./sync-skills.sh
 ```
+This will:
+1. Update all Git submodules
+2. Sync all enabled skills
 
-### Update repos and sync
+### List available skills
 ```bash
-./sync-skills.sh --update-all
+./sync-skills.sh --list
 ```
 
-### Discover all available skills
-```bash
-./sync-skills.sh --discover
-```
-
-## Enable/Disable Skills
-
+### Enable/disable skills
 1. Edit `skills.conf`
-2. Uncomment to enable, comment to disable:
-   ```
-   pai-council-skill:Council     # Enabled
-   # pai-agents-skill:Agents      # Disabled
-   ```
-3. Run `./sync-skills.sh`
+2. Comment out to disable: `# pai-council-skill:Council`
+3. Uncomment to enable: `pai-council-skill:Council`
+4. Run: `./sync-skills.sh`
+
+## Directory Structure
+
+```
+skills/
+├── pai-skills/          # Synced from PAI
+├── anthropic-skills/    # Synced from Anthropic
+├── custom/              # Your custom skills
+├── pai/                 # PAI submodule (auto-managed)
+└── anthropic-skills/    # Anthropic submodule (auto-managed)
+```
 
 ## Add New Source
 
-Add to `skills.conf`:
+Edit `skills.conf`:
 ```ini
 [mysource]
-url = https://github.com/user/skills-repo.git
-path = mysource-skills
+url = https://github.com/user/repo.git
+path = mysource
 
-# Skills will be auto-discovered
+# Skills auto-discovered
 ```
-
-## Benefits
-
-✅ **Multi-Source**: Support PAI, Anthropic, and any Git repo  
-✅ **Auto-Discovery**: Automatically finds available skills  
-✅ **Selective Sync**: Only sync what you need  
-✅ **Simple Config**: Comment/uncomment to enable/disable  
-✅ **Git Managed**: Everything version controlled

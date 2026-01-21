@@ -293,32 +293,34 @@ show_help() {
     cat << EOF
 Usage: $0 [OPTIONS]
 
+Sync skills from configured Git repositories.
+
 Options:
-  --update-all    Update all submodules and sync
-  --discover      Discover available skills
-  --help          Show this help
+  --list, -l      List all available skills (without syncing)
+  --help, -h      Show this help
+
+Default behavior (no options):
+  1. Update all Git submodules to latest
+  2. Sync all enabled skills
 
 Examples:
-  $0              # Sync enabled skills
-  $0 --update-all # Update repos and sync
-  $0 --discover   # See all available skills
+  $0              # Update repos and sync all enabled skills
+  $0 --list       # See all available skills
 EOF
 }
 
 # Main
 main() {
     case "${1:-}" in
-        --update-all)
-            sync_all "update"
-            ;;
-        --discover)
+        --list|-l)
             discover_all
             ;;
         --help|-h)
             show_help
             ;;
         "")
-            sync_all ""
+            # Default: update and sync
+            sync_all "update"
             ;;
         *)
             print_error "Unknown option: $1"
