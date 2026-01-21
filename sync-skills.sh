@@ -28,7 +28,7 @@ get_enabled_skills() {
         [[ "$line" =~ ^\[$source\]$ ]] && in_section=true && continue
         [[ "$line" =~ ^\[.*\]$ ]] && in_section=false
         [[ "$line" =~ ^(url|path|branch)[[:space:]]*= ]] && continue
-        $in_section && [[ ! "$line" =~ ^#.*$ ]] && [[ "$line" =~ ^([^:]+):(.+)$ ]] && echo "${BASH_REMATCH[1]}:${BASH_REMATCH[2]}"
+        $in_section && [[ ! "$line" =~ ^[[:space:]]*#.*$ ]] && [[ "$line" =~ ^[[:space:]]*([^:]+):(.+)$ ]] && echo "${BASH_REMATCH[1]}:${BASH_REMATCH[2]}"
     done < "$CONFIG_FILE"
 }
 
