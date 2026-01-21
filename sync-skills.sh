@@ -80,6 +80,11 @@ get_enabled_skills() {
             in_section=false
         fi
         
+        # Skip metadata lines
+        if [[ "$line" =~ ^(url|path|branch)[[:space:]]*= ]]; then
+            continue
+        fi
+        
         # In section, non-comment, skill format
         if $in_section && [[ ! "$line" =~ ^#.*$ ]] && [[ "$line" =~ ^([^:]+):(.+)$ ]]; then
             local pack="${BASH_REMATCH[1]}"
