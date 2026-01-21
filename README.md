@@ -1,50 +1,57 @@
-# Skills - Fully Automated Management
+# Skills - Sparse Checkout Management
 
-One-command sync for all your skills.
+Minimal, elegant skills management using Git sparse checkout.
 
-## Quick Start
+## How It Works
+
+```
+skills.conf  →  sync-skills.sh  →  pai/Packs (sparse checkout)
+   (config)        (script)          (only enabled skills)
+```
+
+No copying, no duplication. Just Git.
+
+## Usage
 
 ```bash
 ./sync-skills.sh
 ```
 
-This automatically:
-1. ✅ Updates all Git repos
-2. ✅ Discovers available skills
-3. ✅ Updates `skills.conf`
-4. ✅ Syncs enabled skills
-5. ✅ Removes disabled skills
+That's it! This will:
+1. Update Git repositories
+2. Apply sparse checkout based on skills.conf
+3. Only the enabled skills exist in pai/ and anthropic-skills/
 
-## Usage
-
-### Enable a skill
+## Enable/Disable Skills
 
 Edit `skills.conf`:
 ```ini
-# Before (disabled)
-# pdf:pdf
+# Enable
+pai-research-skill:Research
 
-# After (enabled)
-pdf:pdf
+# Disable (comment out)
+# pai-council-skill:Council
 ```
 
 Run: `./sync-skills.sh`
 
-### Disable a skill
+## Directory Structure
 
-Edit `skills.conf`:
-```ini
-# Before (enabled)
-pdf:pdf
-
-# After (disabled)
-# pdf:pdf
+```
+skills/
+├── pai/                  # Sparse checkout (only enabled)
+│   └── Packs/
+│       ├── pai-research-skill/
+│       └── ...
+├── anthropic-skills/     # Sparse checkout (only enabled)
+│   └── skills/
+├── custom/               # Your custom skills
+└── skills.conf           # Configuration
 ```
 
-Run: `./sync-skills.sh`
+## Benefits
 
-The disabled skill will be removed automatically.
-
-## That's it!
-
-Just edit `skills.conf` and run `./sync-skills.sh`. Everything else is automatic.
+✅ **No duplication** - Skills only exist once  
+✅ **Minimal disk usage** - Only checkout what you need  
+✅ **Direct Git control** - No copy/sync complexity  
+✅ **Clean structure** - One source of truth

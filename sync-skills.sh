@@ -1,4 +1,7 @@
 #!/bin/bash
+# Skills Sync - Sparse Checkout Version
+# Uses Git sparse checkout to control which skills exist
+
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -29,49 +32,55 @@ get_enabled_skills() {
     done < "$CONFIG_FILE"
 }
 
-update_submodule() {
-    print_info "Updating: $1"
-    cd "$SCRIPT_DIR"
-    git submodule update --init --recursive "$1" 2>/dev/null || true
-    git submodule update --remote "$1" 2>/dev/null || true
+setup_sparse_checkout() {
+    local path=$1
+    print_info "Setting up sparse checkout: $path"
+    
+    cd "$SCRIPT_DIR/$path"
+    
+    # Get actual git directory (submodules use .git file pointing to parent)
+    local git_dir=$(git rev-parse --git-dir)
+    
+    git config core.sparseCheckout true
+    mkdir -p "$git_dir/info"
 }
 
-sync_skill() {
-    local source=$1 pack=$2 skill=$3 path src
-    path=$(get_config_value "$source" "path")
-    mkdir -p "$SCRIPT_DIR/${source}-skills"
+update_sparse_patterns() {
+    local source=$1 path=$2
+    
+    cd "$SCRIPT_DIR/$path"
+    local git_dir=$(git rev-parse --git-dir)
+    
+    # Build sparse checkout patterns
+    local patterns_file="$git_dir/info/sparse-checkout"
+    echo "# Auto-generated sparse checkout patterns" > "$patterns_file"
     
     case "$source" in
-        pai) src="$SCRIPT_DIR/$path/Packs/$pack/src/skills/$skill" ;;
-        anthropic) src="$SCRIPT_DIR/$path/skills/$pack" ;;
-        *) return 1 ;;
+        pai)
+            while IFS=: read -r pack skill; do
+                echo "Packs/$pack/" >> "$patterns_file"
+            done < <(get_enabled_skills "$source")
+            ;;
+        anthropic)
+            while IFS=: read -r pack skill; do
+                echo "skills/$pack/" >> "$patterns_file"
+            done < <(get_enabled_skills "$source")
+            ;;
     esac
     
-    [ ! -d "$src" ] && return 1
-    
-    rm -rf "$SCRIPT_DIR/${source}-skills/$skill"
-    cp -r "$src" "$SCRIPT_DIR/${source}-skills/$skill"
-    echo -e "# Origin: $source/$pack\nSynced: $(date '+%Y-%m-%d %H:%M:%S')" > "$SCRIPT_DIR/${source}-skills/$skill/ORIGIN.md"
+    print_success "Updated sparse patterns for $source"
 }
 
-clean_disabled() {
-    local source=$1 enabled skill dir
-    [ ! -d "$SCRIPT_DIR/${source}-skills" ] && return
+apply_sparse_checkout() {
+    local path=$1
+    print_info "Applying sparse checkout: $path"
     
-    enabled=$(mktemp)
-    get_enabled_skills "$source" | cut -d: -f2 > "$enabled"
-    
-    for dir in "$SCRIPT_DIR/${source}-skills"/*/; do
-        [ ! -d "$dir" ] && continue
-        skill=$(basename "$dir")
-        grep -q "^${skill}$" "$enabled" || (echo "  🗑️  $skill" && rm -rf "$dir")
-    done
-    
-    rm -f "$enabled"
+    cd "$SCRIPT_DIR/$path"
+    git read-tree -mu HEAD
 }
 
 echo ""
-echo "🔄 Syncing Skills"
+echo "🔄 Syncing Skills (Sparse Checkout)"
 echo ""
 
 for source in $(parse_sources); do
@@ -79,25 +88,21 @@ for source in $(parse_sources); do
     echo "📦 $source"
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━"
     
-    update_submodule "$(get_config_value "$source" "path")"
+    path=$(get_config_value "$source" "path")
     
-    total=0
-    success=0
+    # Update repo
+    cd "$SCRIPT_DIR"
+    git submodule update --init --recursive "$path" 2>/dev/null || true
+    git submodule update --remote "$path" 2>/dev/null || true
     
-    while IFS=: read -r pack skill; do
-        total=$((total + 1))
-        echo -n "  $skill ... "
-        if sync_skill "$source" "$pack" "$skill"; then
-            success=$((success + 1))
-            echo "✅"
-        else
-            echo "❌"
-        fi
-    done < <(get_enabled_skills "$source")
+    # Setup and apply sparse checkout
+    setup_sparse_checkout "$path"
+    update_sparse_patterns "$source" "$path"
+    apply_sparse_checkout "$path"
     
-    clean_disabled "$source"
-    
-    [ $total -eq 0 ] && print_info "No skills enabled" || print_success "$success/$total synced"
+    # Count
+    count=$(get_enabled_skills "$source" | wc -l | tr -d ' ')
+    print_success "$count skills checked out"
     echo ""
 done
 

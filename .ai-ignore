@@ -1,17 +1,12 @@
 # Antigravity AI Ignore
-# Prevent scanning source directories (Git submodules)
-
-# PAI source (only scan pai-skills/)
-pai/
-
-# Anthropic source (only scan anthropic-skills/)
-anthropic-skills/skills/
-anthropic-skills/.git/
-anthropic-skills/.github/
+# Prevent scanning unwanted directories
 
 # Backups
 .backups/
 
+# Test files
+test-*.sh
+test-output.log
+
 # Git metadata
-.git/
 .gitmodules
