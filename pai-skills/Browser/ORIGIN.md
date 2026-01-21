@@ -1,12 +1,2 @@
-# Origin Information
-
-- **Source**: pai
-- **Pack**: pai-browser-skill
-- **Synced**: 2026-01-21 20:19:09
-- **Repository**: https://github.com/danielmiessler/Personal_AI_Infrastructure.git
-
-## Update
-
-```bash
-./sync-skills.sh
-```
+# Origin: pai/pai-browser-skill
+Synced: 2026-01-21 20:31:12

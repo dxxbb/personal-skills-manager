@@ -1,68 +1,50 @@
-# Skills - Multi-Source Management
+# Skills - Fully Automated Management
 
-Manage skills from multiple Git repositories.
+One-command sync for all your skills.
 
 ## Quick Start
 
 ```bash
-# Sync all enabled skills (auto-updates repos)
 ./sync-skills.sh
-
-# List available skills
-./sync-skills.sh --list
 ```
 
-## Configuration: `skills.conf`
-
-```ini
-[pai]
-url = https://github.com/danielmiessler/Personal_AI_Infrastructure.git
-path = pai
-
-# Comment/uncomment to enable/disable
-pai-research-skill:Research
-# pai-council-skill:Council  # Disabled
-```
+This automatically:
+1. ✅ Updates all Git repos
+2. ✅ Discovers available skills
+3. ✅ Updates `skills.conf`
+4. ✅ Syncs enabled skills
+5. ✅ Removes disabled skills
 
 ## Usage
 
-### Sync enabled skills
-```bash
-./sync-skills.sh
-```
-This will:
-1. Update all Git submodules
-2. Sync all enabled skills
-
-### List available skills
-```bash
-./sync-skills.sh --list
-```
-
-### Enable/disable skills
-1. Edit `skills.conf`
-2. Comment out to disable: `# pai-council-skill:Council`
-3. Uncomment to enable: `pai-council-skill:Council`
-4. Run: `./sync-skills.sh`
-
-## Directory Structure
-
-```
-skills/
-├── pai-skills/          # Synced from PAI
-├── anthropic-skills/    # Synced from Anthropic
-├── custom/              # Your custom skills
-├── pai/                 # PAI submodule (auto-managed)
-└── anthropic-skills/    # Anthropic submodule (auto-managed)
-```
-
-## Add New Source
+### Enable a skill
 
 Edit `skills.conf`:
 ```ini
-[mysource]
-url = https://github.com/user/repo.git
-path = mysource
+# Before (disabled)
+# pdf:pdf
 
-# Skills auto-discovered
+# After (enabled)
+pdf:pdf
 ```
+
+Run: `./sync-skills.sh`
+
+### Disable a skill
+
+Edit `skills.conf`:
+```ini
+# Before (enabled)
+pdf:pdf
+
+# After (disabled)
+# pdf:pdf
+```
+
+Run: `./sync-skills.sh`
+
+The disabled skill will be removed automatically.
+
+## That's it!
+
+Just edit `skills.conf` and run `./sync-skills.sh`. Everything else is automatic.
