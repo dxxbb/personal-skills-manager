@@ -34,6 +34,13 @@ get_enabled_skills() {
 
 setup_sparse_checkout() {
     local path=$1
+    
+    # Skip if directory doesn't exist
+    if [ ! -d "$SCRIPT_DIR/$path" ]; then
+        print_info "Skipping $path (not initialized)"
+        return 1
+    fi
+    
     print_info "Setting up sparse checkout: $path"
     
     cd "$SCRIPT_DIR/$path"
@@ -96,7 +103,11 @@ for source in $(parse_sources); do
     git submodule update --remote "$path" 2>/dev/null || true
     
     # Setup and apply sparse checkout
-    setup_sparse_checkout "$path"
+    if ! setup_sparse_checkout "$path"; then
+        echo ""
+        continue
+    fi
+    
     update_sparse_patterns "$source" "$path"
     apply_sparse_checkout "$path"
     
