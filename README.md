@@ -1,52 +1,76 @@
-# Skills Directory - Organized by Source
+# Skills Directory - Multi-Source Management
 
-Skills are organized by their source for clarity and maintainability.
+Manage skills from multiple Git repositories with auto-discovery and selective syncing.
 
 ## Directory Structure
 
 ```
 skills/
-├── pai-skills/          # Skills from PAI (synced via script)
-│   ├── Research/
-│   ├── FirstPrinciples/
-│   ├── Prompting/
-│   ├── Art/
-│   └── Browser/
-├── anthropic/           # Anthropic official skills
-│   └── skill-creator/
+├── pai-skills/          # Synced from PAI
+├── anthropic-skills/    # Synced from Anthropic  
 ├── custom/              # Your custom skills
-│   └── (create here)
-├── pai/                 # PAI Git submodule (reference)
-├── skills.conf          # Configuration
+├── pai/                 # PAI submodule (auto-managed)
+├── anthropic-skills/    # Anthropic submodule (auto-managed)
+├── skills.conf          # Configuration (what to sync)
 └── sync-skills.sh       # Sync script
 ```
 
-## Management
+## Configuration: `skills.conf`
 
-### Sync PAI Skills
-```bash
-./sync-skills.sh              # Sync to pai-skills/
-./sync-skills.sh --update-pai # Update PAI first
-./sync-skills.sh --status     # Check status
+Supports multiple skill sources:
+
+```ini
+[pai]
+url = https://github.com/danielmiessler/Personal_AI_Infrastructure.git
+path = pai
+
+# Enable/disable skills by commenting:
+pai-research-skill:Research
+# pai-council-skill:Council  # Disabled
 ```
 
-### Add Custom Skill
+## Usage
+
+### Sync enabled skills
 ```bash
-mkdir -p custom/MySkill
-# Create custom/MySkill/SKILL.md
+./sync-skills.sh
 ```
 
-### Enable New PAI Skill
-1. Edit `skills.conf`:
+### Update repos and sync
+```bash
+./sync-skills.sh --update-all
+```
+
+### Discover all available skills
+```bash
+./sync-skills.sh --discover
+```
+
+## Enable/Disable Skills
+
+1. Edit `skills.conf`
+2. Uncomment to enable, comment to disable:
    ```
-   pai-council-skill:Council
+   pai-council-skill:Council     # Enabled
+   # pai-agents-skill:Agents      # Disabled
    ```
-2. Run: `./sync-skills.sh`
-3. New skill appears in `pai-skills/Council/`
+3. Run `./sync-skills.sh`
+
+## Add New Source
+
+Add to `skills.conf`:
+```ini
+[mysource]
+url = https://github.com/user/skills-repo.git
+path = mysource-skills
+
+# Skills will be auto-discovered
+```
 
 ## Benefits
 
-✅ **Clear Organization**: Know where each skill comes from  
-✅ **Easy Updates**: `./sync-skills.sh` updates all PAI skills  
-✅ **Multiple Sources**: Support PAI, Anthropic, and custom  
-✅ **No Conflicts**: Different sources in different directories
+✅ **Multi-Source**: Support PAI, Anthropic, and any Git repo  
+✅ **Auto-Discovery**: Automatically finds available skills  
+✅ **Selective Sync**: Only sync what you need  
+✅ **Simple Config**: Comment/uncomment to enable/disable  
+✅ **Git Managed**: Everything version controlled

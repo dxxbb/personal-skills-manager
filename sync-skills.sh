@@ -1,14 +1,11 @@
 #!/bin/bash
-# PAI Skills Sync Script
-# Synchronizes PAI Skills to pai-skills/ directory based on skills.conf
+# Multi-Source Skills Sync Script
+# Supports multiple skill repositories with auto-discovery
 
-set -e  # Exit on error
+set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CONFIG_FILE="$SCRIPT_DIR/skills.conf"
-PAI_DIR="$SCRIPT_DIR/pai"
-DEST_DIR="$SCRIPT_DIR/pai-skills"  # Changed: sync to subdirectory
-BACKUP_DIR="$SCRIPT_DIR/.backups"
 
 # Colors
 GREEN='\033[0;32m'
@@ -22,80 +19,185 @@ print_warning() { echo -e "${YELLOW}⚠️  $1${NC}"; }
 print_error() { echo -e "${RED}❌ $1${NC}"; }
 print_info() { echo -e "${BLUE}ℹ️  $1${NC}"; }
 
-read_enabled_skills() {
-    if [ ! -f "$CONFIG_FILE" ]; then
-        print_error "Config file not found: $CONFIG_FILE"
-        exit 1
-    fi
-    grep -v '^#' "$CONFIG_FILE" | grep -v '^[[:space:]]*$' || true
+# Parse config file to get sources
+parse_sources() {
+    local current_source=""
+    local sources=()
+    
+    while IFS= read -r line; do
+        # Skip comments and empty lines
+        [[ "$line" =~ ^#.*$ ]] && continue
+        [[ -z "$line" ]] && continue
+        
+        # Detect source section
+        if [[ "$line" =~ ^\[(.+)\]$ ]]; then
+            current_source="${BASH_REMATCH[1]}"
+            sources+=("$current_source")
+        fi
+    done < "$CONFIG_FILE"
+    
+    echo "${sources[@]}"
 }
 
-update_pai_submodule() {
-    echo "📦 Updating PAI submodule..."
+# Get config value for a source
+get_config_value() {
+    local source=$1
+    local key=$2
+    local in_section=false
     
-    if [ ! -d "$PAI_DIR" ]; then
-        print_warning "PAI submodule not found, initializing..."
+    while IFS= read -r line; do
+        if [[ "$line" =~ ^\[$source\]$ ]]; then
+            in_section=true
+            continue
+        fi
+        
+        if [[ "$line" =~ ^\[.*\]$ ]]; then
+            in_section=false
+        fi
+        
+        if $in_section && [[ "$line" =~ ^$key[[:space:]]*=[[:space:]]*(.+)$ ]]; then
+            echo "${BASH_REMATCH[1]}"
+            return
+        fi
+    done < "$CONFIG_FILE"
+}
+
+# Get enabled skills for a source
+get_enabled_skills() {
+    local source=$1
+    local in_section=false
+    local skills=()
+    
+    while IFS= read -r line; do
+        # Detect section
+        if [[ "$line" =~ ^\[$source\]$ ]]; then
+            in_section=true
+            continue
+        fi
+        
+        # End of section
+        if [[ "$line" =~ ^\[.*\]$ ]]; then
+            in_section=false
+        fi
+        
+        # In section, non-comment, skill format
+        if $in_section && [[ ! "$line" =~ ^#.*$ ]] && [[ "$line" =~ ^([^:]+):(.+)$ ]]; then
+            local pack="${BASH_REMATCH[1]}"
+            local skill="${BASH_REMATCH[2]}"
+            echo "$pack:$skill"
+        fi
+    done < "$CONFIG_FILE"
+}
+
+# Update or add submodule
+ensure_submodule() {
+    local url=$1
+    local path=$2
+    
+    if [ ! -d "$SCRIPT_DIR/$path" ]; then
+        print_info "Adding submodule: $path"
         cd "$SCRIPT_DIR"
-        git submodule update --init --recursive
+        git submodule add "$url" "$path" 2>/dev/null || true
+        git submodule update --init --recursive "$path"
     fi
-    
-    cd "$SCRIPT_DIR"
-    git submodule update --remote pai
-    
-    print_success "PAI submodule updated to latest"
 }
 
+# Update submodule to latest
+update_submodule() {
+    local path=$1
+    
+    print_info "Updating submodule: $path"
+    cd "$SCRIPT_DIR"
+    git submodule update --remote "$path" || true
+}
+
+# Discover all available skills in a source
+discover_skills() {
+    local source=$1
+    local path=$(get_config_value "$source" "path")
+    
+    case "$source" in
+        pai)
+            # PAI structure: Packs/pai-*-skill/
+            if [ -d "$SCRIPT_DIR/$path/Packs" ]; then
+                find "$SCRIPT_DIR/$path/Packs" -maxdepth 1 -type d -name "pai-*-skill" | while read dir; do
+                    local pack=$(basename "$dir")
+                    # Try to find skill name
+                    local skill_dir=$(find "$dir/src/skills" -maxdepth 1 -type d ! -name skills 2>/dev/null | head -1)
+                    if [ -n "$skill_dir" ]; then
+                        local skill_name=$(basename "$skill_dir")
+                        echo "$pack:$skill_name"
+                    fi
+                done
+            fi
+            ;;
+        anthropic)
+            # Anthropic structure: skills/*
+            if [ -d "$SCRIPT_DIR/$path" ]; then
+                find "$SCRIPT_DIR/$path" -maxdepth 1 -type d ! -name ".*" ! -name "$path" | while read dir; do
+                    if [ -f "$dir/SKILL.md" ]; then
+                        local skill_name=$(basename "$dir")
+                        echo "$skill_name:$skill_name"
+                    fi
+                done
+            fi
+            ;;
+    esac
+}
+
+# Sync a skill from a source
 sync_skill() {
-    local pack_name=$1
-    local skill_name=$2
+    local source=$1
+    local pack=$2
+    local skill_name=$3
     
     echo ""
-    echo "📦 $skill_name (from $pack_name)"
+    echo "📦 $skill_name (from $source/$pack)"
     
-    local src="$PAI_DIR/Packs/$pack_name/src/skills/$skill_name"
-    local dest="$DEST_DIR/$skill_name"
+    local path=$(get_config_value "$source" "path")
+    local dest_dir="$SCRIPT_DIR/${source}-skills"
+    mkdir -p "$dest_dir"
+    
+    # Determine source path based on source type
+    case "$source" in
+        pai)
+            local src="$SCRIPT_DIR/$path/Packs/$pack/src/skills/$skill_name"
+            ;;
+        anthropic)
+            local src="$SCRIPT_DIR/$path/$pack"
+            ;;
+        *)
+            print_warning "Unknown source type: $source"
+            return 1
+            ;;
+    esac
     
     if [ ! -d "$src" ]; then
-        print_warning "Source not found: $pack_name/src/skills/$skill_name"
+        print_warning "Source not found: $src"
         return 1
     fi
     
-    # Create dest directory if needed
-    mkdir -p "$DEST_DIR"
+    local dest="$dest_dir/$skill_name"
     
-    # Backup existing skill
+    # Backup if exists
     if [ -d "$dest" ]; then
-        mkdir -p "$BACKUP_DIR"
-        local timestamp=$(date +%Y%m%d_%H%M%S)
-        local backup="$BACKUP_DIR/${skill_name}_${timestamp}"
+        local backup="$SCRIPT_DIR/.backups/${skill_name}_$(date +%Y%m%d_%H%M%S)"
+        mkdir -p "$SCRIPT_DIR/.backups"
         cp -r "$dest" "$backup"
-        echo "  💾 Backed up to: .backups/${skill_name}_${timestamp}"
-        
-        # Preserve files
-        local temp_dir="/tmp/pai_sync_$$"
-        mkdir -p "$temp_dir"
-        [ -f "$dest/CUSTOMIZATIONS.md" ] && cp "$dest/CUSTOMIZATIONS.md" "$temp_dir/" 2>/dev/null || true
-        [ -f "$dest/ORIGIN.md" ] && cp "$dest/ORIGIN.md" "$temp_dir/" 2>/dev/null || true
     fi
     
-    # Copy from PAI
+    # Copy
     rm -rf "$dest"
     cp -r "$src" "$dest"
-    
-    # Restore preserved files
-    if [ -d "/tmp/pai_sync_$$" ]; then
-        cp "/tmp/pai_sync_$$"/* "$dest/" 2>/dev/null || true
-        rm -rf "/tmp/pai_sync_$$"
-    fi
     
     # Create origin metadata
     cat > "$dest/ORIGIN.md" << EOF
 # Origin Information
 
-- **Source**: PAI $pack_name
+- **Source**: $source
+- **Pack**: $pack
 - **Synced**: $(date '+%Y-%m-%d %H:%M:%S')
-- **Original Path**: pai/Packs/$pack_name/src/skills/$skill_name
-- **Sync Location**: pai-skills/$skill_name
+- **Repository**: $(get_config_value "$source" "url")
 
 ## Update
 
@@ -104,136 +206,121 @@ sync_skill() {
 \`\`\`
 EOF
     
-    print_success "Synced successfully"
+    print_success "Synced to ${source}-skills/$skill_name"
     return 0
 }
 
-show_status() {
-    echo ""
-    echo "📊 Skills Status"
-    echo ""
-    
-    local enabled_count=0
-    local synced_count=0
-    
-    while IFS=: read -r pack_name skill_name; do
-        [ -z "$pack_name" ] && continue
-        ((enabled_count++))
-        
-        local dest="$DEST_DIR/$skill_name"
-        if [ -d "$dest" ]; then
-            if [ -f "$dest/ORIGIN.md" ]; then
-                local sync_time=$(grep "Synced:" "$dest/ORIGIN.md" | cut -d: -f2- | xargs)
-                echo "  ✅ $skill_name (synced: $sync_time)"
-                ((synced_count++))
-            else
-                echo "  ⚠️  $skill_name (no origin info)"
-            fi
-        else
-            echo "  ❌ $skill_name (not synced)"
-        fi
-    done < <(read_enabled_skills)
-    
-    echo ""
-    echo "Total: $synced_count/$enabled_count synced"
-}
-
-clean_removed() {
-    echo ""
-    echo "🗑️  Cleaning disabled skills..."
-    
-    local enabled_skills=()
-    while IFS=: read -r pack_name skill_name; do
-        [ -z "$pack_name" ] && continue
-        enabled_skills+=("$skill_name")
-    done < <(read_enabled_skills)
-    
-    # Check pai-skills directory
-    if [ -d "$DEST_DIR" ]; then
-        for dir in "$DEST_DIR"/*/; do
-            [ ! -d "$dir" ] && continue
-            
-            local dirname=$(basename "$dir")
-            local is_enabled=false
-            
-            for enabled in "${enabled_skills[@]}"; do
-                if [ "$dirname" == "$enabled" ]; then
-                    is_enabled=true
-                    break
-                fi
-            done
-            
-            if [ "$is_enabled" = false ]; then
-                echo "  🗑️  Removing: pai-skills/$dirname"
-                rm -rf "$dir"
-            fi
-        done
-    fi
-    
-    print_success "Clean completed"
-}
-
+# Main sync operation
 sync_all() {
+    local update_mode=$1
+    
     echo ""
-    echo "🔄 Syncing enabled skills to pai-skills/..."
+    echo "🔄 Syncing skills from all sources..."
     
-    local success_count=0
-    local total_count=0
+    local sources=($(parse_sources))
     
-    while IFS=: read -r pack_name skill_name; do
-        [ -z "$pack_name" ] && continue
-        ((total_count++))
+    for source in "${sources[@]}"; do
+        echo ""
+        echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+        echo "Source: $source"
+        echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
         
-        if sync_skill "$pack_name" "$skill_name"; then
-            ((success_count++))
+        local url=$(get_config_value "$source" "url")
+        local path=$(get_config_value "$source" "path")
+        
+        # Ensure submodule exists
+        ensure_submodule "$url" "$path"
+        
+        # Update if requested
+        if [ "$update_mode" = "update" ]; then
+            update_submodule "$path"
         fi
-    done < <(read_enabled_skills)
-    
-    echo ""
-    print_success "Sync complete: $success_count/$total_count skills synced to pai-skills/"
+        
+        # Sync enabled skills
+        local success=0
+        local total=0
+        
+        while IFS=: read -r pack skill_name; do
+            ((total++))
+            if sync_skill "$source" "$pack" "$skill_name"; then
+                ((success++))
+            fi
+        done < <(get_enabled_skills "$source")
+        
+        if [ $total -eq 0 ]; then
+            print_info "No skills enabled for $source"
+        else
+            print_success "$source: $success/$total skills synced"
+        fi
+    done
 }
 
-main() {
-    local update_pai=false
-    local show_status_only=false
-    local clean_mode=false
+# Discover and update config
+discover_all() {
+    echo ""
+    echo "🔍 Discovering available skills..."
     
-    while [[ $# -gt 0 ]]; do
-        case $1 in
-            --update-pai) update_pai=true; shift ;;
-            --status) show_status_only=true; shift ;;
-            --clean) clean_mode=true; shift ;;
-            --help|-h)
-                echo "Usage: $0 [OPTIONS]"
-                echo ""
-                echo "Options:"
-                echo "  --update-pai    Update PAI submodule before syncing"
-                echo "  --status        Show sync status only"
-                echo "  --clean         Remove skills not in config"
-                echo "  --help          Show this help message"
-                exit 0
-                ;;
-            *)
-                print_error "Unknown option: $1"
-                exit 1
-                ;;
-        esac
+    local sources=($(parse_sources))
+    
+    for source in "${sources[@]}"; do
+        echo ""
+        echo "Source: $source"
+        
+        local path=$(get_config_value "$source" "path")
+        
+        if [ ! -d "$SCRIPT_DIR/$path" ]; then
+            print_warning "Submodule not initialized: $path"
+            continue
+        fi
+        
+        echo "Available skills:"
+        discover_skills "$source" | while read skill; do
+            echo "  - $skill"
+        done
     done
     
-    if [ "$show_status_only" = true ]; then
-        show_status
-        exit 0
-    fi
-    
-    if [ "$update_pai" = true ]; then
-        update_pai_submodule
-    fi
-    
-    sync_all
-    
-    if [ "$clean_mode" = true ]; then
-        clean_removed
-    fi
+    echo ""
+    print_info "Edit skills.conf to enable/disable skills"
+}
+
+# Show help
+show_help() {
+    cat << EOF
+Usage: $0 [OPTIONS]
+
+Options:
+  --update-all    Update all submodules and sync
+  --discover      Discover available skills
+  --help          Show this help
+
+Examples:
+  $0              # Sync enabled skills
+  $0 --update-all # Update repos and sync
+  $0 --discover   # See all available skills
+EOF
+}
+
+# Main
+main() {
+    case "${1:-}" in
+        --update-all)
+            sync_all "update"
+            ;;
+        --discover)
+            discover_all
+            ;;
+        --help|-h)
+            show_help
+            ;;
+        "")
+            sync_all ""
+            ;;
+        *)
+            print_error "Unknown option: $1"
+            show_help
+            exit 1
+            ;;
+    esac
 }
 
 main "$@"
