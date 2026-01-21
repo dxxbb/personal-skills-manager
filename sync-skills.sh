@@ -1,12 +1,13 @@
 #!/bin/bash
 # PAI Skills Sync Script
-# Synchronizes PAI Skills based on skills.conf
+# Synchronizes PAI Skills to pai-skills/ directory based on skills.conf
 
 set -e  # Exit on error
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CONFIG_FILE="$SCRIPT_DIR/skills.conf"
 PAI_DIR="$SCRIPT_DIR/pai"
+DEST_DIR="$SCRIPT_DIR/pai-skills"  # Changed: sync to subdirectory
 BACKUP_DIR="$SCRIPT_DIR/.backups"
 
 # Colors
@@ -14,26 +15,21 @@ GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 RED='\033[0;31m'
 BLUE='\033[0;34m'
-NC='\033[0m' # No Color
+NC='\033[0m'
 
-# Functions
 print_success() { echo -e "${GREEN}✅ $1${NC}"; }
 print_warning() { echo -e "${YELLOW}⚠️  $1${NC}"; }
 print_error() { echo -e "${RED}❌ $1${NC}"; }
 print_info() { echo -e "${BLUE}ℹ️  $1${NC}"; }
 
-# Read enabled skills from config
 read_enabled_skills() {
     if [ ! -f "$CONFIG_FILE" ]; then
         print_error "Config file not found: $CONFIG_FILE"
         exit 1
     fi
-    
-    # Read non-comment, non-empty lines
     grep -v '^#' "$CONFIG_FILE" | grep -v '^[[:space:]]*$' || true
 }
 
-# Update PAI submodule
 update_pai_submodule() {
     echo "📦 Updating PAI submodule..."
     
@@ -49,7 +45,6 @@ update_pai_submodule() {
     print_success "PAI submodule updated to latest"
 }
 
-# Sync a single skill
 sync_skill() {
     local pack_name=$1
     local skill_name=$2
@@ -58,13 +53,15 @@ sync_skill() {
     echo "📦 $skill_name (from $pack_name)"
     
     local src="$PAI_DIR/Packs/$pack_name/src/skills/$skill_name"
-    local dest="$SCRIPT_DIR/$skill_name"
+    local dest="$DEST_DIR/$skill_name"
     
-    # Check source exists
     if [ ! -d "$src" ]; then
         print_warning "Source not found: $pack_name/src/skills/$skill_name"
         return 1
     fi
+    
+    # Create dest directory if needed
+    mkdir -p "$DEST_DIR"
     
     # Backup existing skill
     if [ -d "$dest" ]; then
@@ -74,17 +71,11 @@ sync_skill() {
         cp -r "$dest" "$backup"
         echo "  💾 Backed up to: .backups/${skill_name}_${timestamp}"
         
-        # Preserve customizations
-        local preserved_files=()
-        [ -f "$dest/CUSTOMIZATIONS.md" ] && preserved_files+=("CUSTOMIZATIONS.md")
-        [ -f "$dest/ORIGIN.md" ] && preserved_files+=("ORIGIN.md")
-        
-        # Save preserved files
+        # Preserve files
         local temp_dir="/tmp/pai_sync_$$"
         mkdir -p "$temp_dir"
-        for file in "${preserved_files[@]}"; do
-            cp "$dest/$file" "$temp_dir/" 2>/dev/null || true
-        done
+        [ -f "$dest/CUSTOMIZATIONS.md" ] && cp "$dest/CUSTOMIZATIONS.md" "$temp_dir/" 2>/dev/null || true
+        [ -f "$dest/ORIGIN.md" ] && cp "$dest/ORIGIN.md" "$temp_dir/" 2>/dev/null || true
     fi
     
     # Copy from PAI
@@ -97,24 +88,19 @@ sync_skill() {
         rm -rf "/tmp/pai_sync_$$"
     fi
     
-    # Create/update origin metadata
+    # Create origin metadata
     cat > "$dest/ORIGIN.md" << EOF
 # Origin Information
 
 - **Source**: PAI $pack_name
 - **Synced**: $(date '+%Y-%m-%d %H:%M:%S')
 - **Original Path**: pai/Packs/$pack_name/src/skills/$skill_name
+- **Sync Location**: pai-skills/$skill_name
 
 ## Update
 
-To update this skill:
 \`\`\`bash
 ./sync-skills.sh
-\`\`\`
-
-Or update PAI first:
-\`\`\`bash
-./sync-skills.sh --update-pai
 \`\`\`
 EOF
     
@@ -122,7 +108,6 @@ EOF
     return 0
 }
 
-# Show status
 show_status() {
     echo ""
     echo "📊 Skills Status"
@@ -135,7 +120,7 @@ show_status() {
         [ -z "$pack_name" ] && continue
         ((enabled_count++))
         
-        local dest="$SCRIPT_DIR/$skill_name"
+        local dest="$DEST_DIR/$skill_name"
         if [ -d "$dest" ]; then
             if [ -f "$dest/ORIGIN.md" ]; then
                 local sync_time=$(grep "Synced:" "$dest/ORIGIN.md" | cut -d: -f2- | xargs)
@@ -153,34 +138,24 @@ show_status() {
     echo "Total: $synced_count/$enabled_count synced"
 }
 
-# Clean removed skills
 clean_removed() {
     echo ""
     echo "🗑️  Cleaning disabled skills..."
     
-    # Get list of enabled skill names
     local enabled_skills=()
     while IFS=: read -r pack_name skill_name; do
         [ -z "$pack_name" ] && continue
         enabled_skills+=("$skill_name")
     done < <(read_enabled_skills)
     
-    # Check each directory
-    for dir in "$SCRIPT_DIR"/*/; do
-        [ ! -d "$dir" ] && continue
-        
-        local dirname=$(basename "$dir")
-        
-        # Skip special directories
-        [[ "$dirname" == "pai" ]] && continue
-        [[ "$dirname" == ".git" ]] && continue
-        [[ "$dirname" == ".backups" ]] && continue
-        [[ "$dirname" == "anthropic" ]] && continue
-        
-        # Check if it has ORIGIN.md (it's a synced PAI skill)
-        if [ -f "$dir/ORIGIN.md" ]; then
-            # Check if it's in enabled list
+    # Check pai-skills directory
+    if [ -d "$DEST_DIR" ]; then
+        for dir in "$DEST_DIR"/*/; do
+            [ ! -d "$dir" ] && continue
+            
+            local dirname=$(basename "$dir")
             local is_enabled=false
+            
             for enabled in "${enabled_skills[@]}"; do
                 if [ "$dirname" == "$enabled" ]; then
                     is_enabled=true
@@ -189,19 +164,18 @@ clean_removed() {
             done
             
             if [ "$is_enabled" = false ]; then
-                echo "  🗑️  Removing: $dirname"
+                echo "  🗑️  Removing: pai-skills/$dirname"
                 rm -rf "$dir"
             fi
-        fi
-    done
+        done
+    fi
     
     print_success "Clean completed"
 }
 
-# Sync all enabled skills
 sync_all() {
     echo ""
-    echo "🔄 Syncing enabled skills..."
+    echo "🔄 Syncing enabled skills to pai-skills/..."
     
     local success_count=0
     local total_count=0
@@ -216,30 +190,19 @@ sync_all() {
     done < <(read_enabled_skills)
     
     echo ""
-    print_success "Sync complete: $success_count/$total_count skills synced"
+    print_success "Sync complete: $success_count/$total_count skills synced to pai-skills/"
 }
 
-# Main
 main() {
     local update_pai=false
     local show_status_only=false
     local clean_mode=false
     
-    # Parse arguments
     while [[ $# -gt 0 ]]; do
         case $1 in
-            --update-pai)
-                update_pai=true
-                shift
-                ;;
-            --status)
-                show_status_only=true
-                shift
-                ;;
-            --clean)
-                clean_mode=true
-                shift
-                ;;
+            --update-pai) update_pai=true; shift ;;
+            --status) show_status_only=true; shift ;;
+            --clean) clean_mode=true; shift ;;
             --help|-h)
                 echo "Usage: $0 [OPTIONS]"
                 echo ""
@@ -252,13 +215,11 @@ main() {
                 ;;
             *)
                 print_error "Unknown option: $1"
-                echo "Use --help for usage information"
                 exit 1
                 ;;
         esac
     done
     
-    # Execute based on flags
     if [ "$show_status_only" = true ]; then
         show_status
         exit 0
@@ -275,5 +236,4 @@ main() {
     fi
 }
 
-# Run main
 main "$@"

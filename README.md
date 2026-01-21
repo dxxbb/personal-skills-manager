@@ -1,91 +1,52 @@
-# Skills Configuration Management
+# Skills Directory - Organized by Source
 
-Configuration-driven PAI Skills management using Shell scripts.
+Skills are organized by their source for clarity and maintainability.
 
-## Quick Start
+## Directory Structure
 
+```
+skills/
+├── pai-skills/          # Skills from PAI (synced via script)
+│   ├── Research/
+│   ├── FirstPrinciples/
+│   ├── Prompting/
+│   ├── Art/
+│   └── Browser/
+├── anthropic/           # Anthropic official skills
+│   └── skill-creator/
+├── custom/              # Your custom skills
+│   └── (create here)
+├── pai/                 # PAI Git submodule (reference)
+├── skills.conf          # Configuration
+└── sync-skills.sh       # Sync script
+```
+
+## Management
+
+### Sync PAI Skills
 ```bash
-# Sync skills from config
-./sync-skills.sh
-
-# Update PAI and sync
-./sync-skills.sh --update-pai
-
-# Check status
-./sync-skills.sh --status
+./sync-skills.sh              # Sync to pai-skills/
+./sync-skills.sh --update-pai # Update PAI first
+./sync-skills.sh --status     # Check status
 ```
 
-## Files
-
-- `skills.conf` - Configuration (which skills to enable)
-- `sync-skills.sh` - Sync script
-- `pai/` - PAI Git submodule
-
-## Configuration: `skills.conf`
-
-Simple text format:
-```
-pack-name:SkillName
-```
-
-Example:
-```
-pai-research-skill:Research
-pai-art-skill:Art
-# pai-council-skill:Council  # Disabled
-```
-
-## Usage
-
-### Sync Skills
+### Add Custom Skill
 ```bash
-./sync-skills.sh
+mkdir -p custom/MySkill
+# Create custom/MySkill/SKILL.md
 ```
 
-### Update PAI First
-```bash
-./sync-skills.sh --update-pai
-```
-
-### Check Status
-```bash
-./sync-skills.sh --status
-```
-
-### Clean Removed Skills
-```bash
-./sync-skills.sh --clean
-```
-
-## Enable New Skill
-
+### Enable New PAI Skill
 1. Edit `skills.conf`:
    ```
    pai-council-skill:Council
    ```
+2. Run: `./sync-skills.sh`
+3. New skill appears in `pai-skills/Council/`
 
-2. Sync:
-   ```bash
-   ./sync-skills.sh
-   ```
+## Benefits
 
-## Disable Skill
-
-1. Comment out in `skills.conf`:
-   ```
-   # pai-council-skill:Council
-   ```
-
-2. Optionally clean:
-   ```bash
-   ./sync-skills.sh --clean
-   ```
-
-## Features
-
-✅ Automatic backups (`.backups/`)  
-✅ Preserves customizations  
-✅ Creates origin metadata  
-✅ Clean unused skills  
-✅ Simple text config  
-✅ Pure Shell (no dependencies)
+✅ **Clear Organization**: Know where each skill comes from  
+✅ **Easy Updates**: `./sync-skills.sh` updates all PAI skills  
+✅ **Multiple Sources**: Support PAI, Anthropic, and custom  
+✅ **No Conflicts**: Different sources in different directories
