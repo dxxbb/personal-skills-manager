@@ -1,6 +1,3 @@
 [submodule "pai"]
 	path = pai
 	url = https://github.com/danielmiessler/Personal_AI_Infrastructure.git
-[submodule "anthropic-skills"]
-	path = anthropic-skills
-	url = https://github.com/anthropics/skills.git
