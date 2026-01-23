@@ -111,6 +111,28 @@ for source in $(parse_sources); do
     update_sparse_patterns "$source" "$path"
     apply_sparse_checkout "$path"
     
+    # Create Symlinks with Prefix
+    print_info "Creating symlinks..."
+    while IFS=: read -r pack skill; do
+        if [ "$source" = "pai" ]; then
+            target_path="$path/Packs/$pack"
+        elif [ "$source" = "anthropic" ]; then
+            target_path="$path/skills/$pack"
+        fi
+        
+        # Check if skill starts with source name to avoid double prefix (e.g. pai-pai-research)
+        if [[ "$pack" == "$source"* ]]; then
+            link_name="$pack"
+        else
+            link_name="${source}-${pack}"
+        fi
+        
+        # Create relative symlink
+        if [ -d "$SCRIPT_DIR/$target_path" ]; then
+            ln -sfn "$target_path" "$SCRIPT_DIR/$link_name"
+        fi
+    done < <(get_enabled_skills "$source")
+    
     # Count
     count=$(get_enabled_skills "$source" | wc -l | tr -d ' ')
     print_success "$count skills checked out"
