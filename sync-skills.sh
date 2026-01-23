@@ -111,8 +111,8 @@ for source in $(parse_sources); do
     update_sparse_patterns "$source" "$path"
     apply_sparse_checkout "$path"
     
-    # Create Symlinks with Prefix
-    print_info "Creating symlinks..."
+    # Create Copies with Prefix (Hard Copy)
+    print_info "Creating copies..."
     while IFS=: read -r pack skill; do
         if [ "$source" = "pai" ]; then
             target_path="$path/Packs/$pack"
@@ -127,9 +127,12 @@ for source in $(parse_sources); do
             link_name="${source}-${pack}"
         fi
         
-        # Create relative symlink
+        # Create hard copy
         if [ -d "$SCRIPT_DIR/$target_path" ]; then
-            ln -sfn "$target_path" "$SCRIPT_DIR/$link_name"
+            # Clean up old copy/symlink
+            rm -rf "$SCRIPT_DIR/$link_name"
+            # Copy new content
+            cp -R "$SCRIPT_DIR/$target_path" "$SCRIPT_DIR/$link_name"
         fi
     done < <(get_enabled_skills "$source")
     
