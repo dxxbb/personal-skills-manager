@@ -2,7 +2,26 @@
 
 [English](#english) | [中文说明](#中文说明)
 
-![TUI Screenshot](./tui_preview.png)
+[English](#english) | [中文说明](#中文说明)
+
+```text
+╔═══════════════════════════════════════╗
+║  🌐 Browse All Skills                 ║
+╚═══════════════════════════════════════╝
+
+✓ Installed (select to uninstall)  ○ Not installed (select to install)
+
+  [anthropic]
+>   ✓ skill-creator
+    ○ template-skill
+
+  [pai]
+    ○ Art
+    ✓ Telos
+
+  🔄 Sync & Refresh
+  ⬅️  Back
+```
 
 > **🚀 Twitter Pitch**
 >
