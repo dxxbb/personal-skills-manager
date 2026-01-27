@@ -2,8 +2,6 @@
 
 [English](#english) | [中文说明](#中文说明)
 
-[English](#english) | [中文说明](#中文说明)
-
 ```text
 ╔═══════════════════════════════════════╗
 ║  🌐 Browse All Skills                 ║
