@@ -21,22 +21,6 @@
   ⬅️  Back
 ```
 
-> **🚀 Twitter Pitch**
->
-> 🤖 Just released **Antigravity Skills Manager**!
-> 
-> A modern, TUI-based manager for your AI agent skills. Install skills from PAI, Anthropic, or custom repos with a beautiful IDE-like interface.
-> 
-> ✨ Features:
-> - 📦 Unified management for Git-based skills
-> - 🌐 Sync multiple sources automatically
-> - ⚡️ Interactive TUI with instant feedback
-> - 🛠️ sparse-checkout support
->
-> Stop managing symlinks manually. Upgrade your agent workflow! 
-> #AI #Antigravity #DevTools #OpenSource
-
-
 <a name="english"></a>
 ## 🇬🇧 English
 
