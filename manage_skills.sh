@@ -677,15 +677,15 @@ tui_browse_tab() {
             # Add source header when source changes
             if [[ "$current_source" != "$source" ]]; then
                 [[ -n "$current_source" ]] && menu_items+=("")  # Empty line between sources
-                menu_items+=("$(gum style --foreground=212 --bold "[$source]")")
+                menu_items+=("  $(gum style --foreground=212 --bold "[$source]")")
                 current_source="$source"
             fi
             
             # Check if installed and label accordingly with icons
             if echo "$installed_list" | grep -q "^${name}$"; then
-                menu_items+=("  ✓ $name")
+                menu_items+=("    ✓ $name")
             else
-                menu_items+=("  ○ $name")
+                menu_items+=("    ○ $name")
             fi
         done < <(discover_skills)
         
