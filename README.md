@@ -1,243 +1,151 @@
-# Antigravity Skills Manager v2.0
+# Antigravity Skills Manager
 
-A modern, repository-based skills manager for Antigravity with both CLI and TUI interfaces.
+[English](#english) | [中文说明](#中文说明)
 
-## 🎯 What is This?
+![TUI Screenshot](./tui_preview.png)
 
-This is a **skills repository manager** that helps you:
-- **Centralize** skills from multiple Git sources (PAI, Anthropic, custom repos)
-- **Install** skills to Antigravity's global or project directories
-- **Manage** skill sources and installations with a beautiful TUI
+> **🚀 Twitter Pitch**
+>
+> 🤖 Just released **Antigravity Skills Manager**!
+> 
+> A modern, TUI-based manager for your AI agent skills. Install skills from PAI, Anthropic, or custom repos with a beautiful IDE-like interface.
+> 
+> ✨ Features:
+> - 📦 Unified management for Git-based skills
+> - 🌐 Sync multiple sources automatically
+> - ⚡️ Interactive TUI with instant feedback
+> - 🛠️ sparse-checkout support for efficiency
+>
+> Stop managing symlinks manually. Upgrade your agent workflow! 
+> #AI #Antigravity #DevTools #OpenSource
 
-**Key Change from v1**: This is NOT a direct symlink to Antigravity's skills directory anymore. Instead, it's a standalone repository that you use to **manage and install** skills.
+---
 
-## 🚀 Quick Start
+<a name="english"></a>
+## 🇬🇧 English
 
-### 1. First-Time Setup
+### 🎯 What is This?
 
-```bash
-cd /path/to/skills
+**Antigravity Skills Manager** is a powerful repository manager designed to streamline how you install, update, and manage skills for your AI agents.
 
-# Sync all sources (downloads/updates skill repositories)
-./manage_skills.sh sources sync
+Instead of manually cloning repositories or managing fragile symlinks, use a **modern, centralized interface** to handle everything.
 
-# Start the interactive TUI
-./manage_skills.sh
-```
+### ✨ Key Features
 
-### 2. Using the TUI (Interactive Mode)
+- **Centralized Management**: Aggregate skills from multiple Git sources (PAI, Anthropic, Custom).
+- **Beautiful TUI**: A robust Terminal User Interface powered by `gum`.
+- **GitOps Ready**: All your skill configurations and custom skills are version-controlled.
+- **Efficient**: Uses Git sparse-checkout to download only the skills you need.
+- **IDE-Like Experience**:
+    - **Installed Tab**: Manage what you have.
+    - **Browse Tab**: Discover new skills with install/uninstall toggles.
+    - **Visual Indicators**: Clear ✓ installed / ○ not installed icons.
 
-Simply run:
-```bash
-./manage_skills.sh
-```
+### 🚀 Quick Start
 
-**Modern IDE-Style Interface** with three main tabs:
-
-#### 📦 Installed Skills
-- View all currently installed skills
-- **Direct selection**: Click a skill with Enter to uninstall
-- ✓ icon marks installed skills
-- Auto-refresh after operations
-
-#### 🌐 Browse All Skills  
-- **All-in-one view**: See all skills grouped by source
-- **Status icons**: 
-  - ✓ = Installed (select to uninstall)
-  - ○ = Not installed (select to install)
-- Install or uninstall from a single interface
-- Real-time status updates
-- Sync sources on demand
-
-#### ⚙️ Settings & Sync
-- View system status (sources, skills, installed count)
-- Sync all sources
-- Manage skill sources
-- Add/remove sources
-
-**Key Features**:
-- **Direct interaction**: Select an item → Enter → Confirm → Done
-- **Visual clarity**: Clear icons (✓/○) show installation status at a glance
-- **Smart updates**: Lists refresh automatically after operations
-- **Consistent UX**: All tabs use the same interaction pattern
-
-### 3. Using the CLI
-
-```bash
-# List all available skills
-./manage_skills.sh list
-
-# Install skills
-./manage_skills.sh install housing-price-analysis skill-creator
-
-# Uninstall skills
-./manage_skills.sh uninstall housing-price-analysis
-
-# Manage sources
-./manage_skills.sh sources list
-./manage_skills.sh sources sync
-
-# Check status
-./manage_skills.sh status
-```
-
-## 📂 Directory Structure
-
-```
-skills/
-├── thirdparty-skills/          # Third-party skill repositories (gitignored)
-│   ├── pai/                   # PAI skills (synced from git)
-│   └── anthropic/             # Anthropic skills (synced from git)
-├── custom-skills/              # Your local custom skills (git tracked)
-│   └── housing-price-analysis/
-├── .state/                     # Runtime state (gitignored)
-│   ├── installed.json         # Installation records
-│   └── last_sync.json         # Sync timestamps
-├── manage_skills.sh            # Main management script ⭐
-├── skills.conf                 # Configuration file
-└── README.md
-```
-
-
-## ⚙️ Configuration (`skills.conf`)
-
-The configuration file controls sources and enabled skills:
-
-```ini
-# ========== Sources ==========
-[sources.pai]
-url = https://github.com/danielmiessler/Personal_AI_Infrastructure.git
-branch = main
-local_path = thirdparty-skills/pai
-enabled = true
-
-[sources.custom]
-type = local
-local_path = custom-skills
-
-# ========== Skills ==========
-[skills]
-pai-research-skill = enabled
-anthropic-skill-creator = enabled
-custom-housing-price-analysis = enabled
-
-# ========== Install Targets ==========
-[install.global]
-path = ~/.gemini/antigravity/skills
-auto_install = false
-```
-
-## 🔄 Automatic Syncing
-
-No manual sync needed! The manager automatically:
-- ✅ Syncs on first run
-- ✅ Syncs before install (if >1 hour since last sync)
-- ✅ You can manual sync anytime: `./manage_skills.sh sources sync`
-
-## 📦 Dependencies
-
-### Required
-- **jq** - JSON processor for state management
-  ```bash
-  brew install jq
-  ```
-
-### Optional
-- **gum** - For the interactive TUI (the script falls back to CLI if not available)
-  ```bash
-  brew install gum
-  ```
-
-The script will automatically check for required dependencies on startup and provide installation instructions if anything is missing.
-
-
-## 📝 Common Workflows
-
-### Adding a New Skill Source
-
-1. **Via CLI**:
+1. **Setup**:
    ```bash
-   # Edit skills.conf and add:
-   [sources.my-skills]
-   url = https://github.com/username/my-skills.git
-   branch = main
-   local_path = sources/my-skills
-   
-   # Then sync
+   cd skills
    ./manage_skills.sh sources sync
    ```
 
-2. **Via TUI**: Coming soon - Add Source wizard
-
-### Creating a Custom Skill
-
-1. Create a directory in `custom-skills/`:
+2. **Launch TUI**:
    ```bash
-   mkdir -p custom-skills/my-skill
+   ./manage_skills.sh
    ```
 
-2. Add a `SKILL.md` file following Antigravity's format
+3. **Enjoy**:
+   - Navigate with **Arrow Keys**
+   - Select multiple items with **Space**
+   - Confirm actions with **Enter**
+   - Exit with **ESC**
 
-3. Enable in `skills.conf`:
-   ```ini
-   [skills]
-   custom-my-skill = enabled
-   ```
+### ⚙️ Configuration
 
-4. Install:
-   ```bash
-   ./manage_skills.sh install my-skill
-   ```
+Edit `skills.conf` to add new sources or manage preferences:
 
-### Publishing Your Skills Collection
-
-This repository is Git-managed, so you can:
-
-```bash
-git add skills.conf
-git commit -m "Updated my skills configuration"
-git push
+```ini
+[sources.my-custom-skills]
+url = https://github.com/username/my-skills.git
+branch = main
+local_path = thirdparty-skills/my-skills
 ```
 
-The `.state/` directory is gitignored, so your installation state stays local.
+### 📂 Directory Structure
 
-## 🆚 Differences from v1
+```
+skills/
+├── thirdparty-skills/   # Synced from external Git repos (gitignored)
+├── custom-skills/       # Your local private skills (committed)
+├── .state/             # Local installation state
+├── manage_skills.sh     # Main executable
+└── skills.conf          # Configuration
+```
 
-| v1 (Symlink Approach) | v2 (Repository Manager) |
-|----------------------|------------------------|
-| Direct symlink to system | Standalone repository |
-| Always in sync | Install/update workflow |
-| One global location only | Global + project installs |
-| Shell script only | TUI + CLI |
-| Hard to version control | Git-friendly |
+---
 
-## 🐛 Troubleshooting
+<a name="中文说明"></a>
+## 🇨🇳 中文说明
 
-**Q: `./manage_skills.sh list` shows no skills**
-A: Run `./manage_skills.sh sources sync` first to download skills
+### 🎯 这是什么？
 
-**Q: `./manage_skills.sh list` shows missing skills (e.g. only 1 skill for Anthropic)**
-A: This happens if the git repository was cloned with sparse-checkout. 
-Fix: Delete the source directory and re-sync:
+**Antigravity Skills Manager** 是一个现代化的技能包管理器，专为 AI Agent 开发者设计。它能帮助你优雅地管理来自不同源（如 PAI, Anthropic）的技能。
+
+告别手动复制文件和管理软链接的混乱，拥抱**所见即所得**的技能管理体验。
+
+### ✨ 核心特性
+
+- **一站式管理**：统一管理来自 PAI、Anthropic 或自定义 Git 仓库的技能。
+- **精美 TUI**：基于 `gum` 构建的现代化终端界面，操作流畅。
+- **GitOps 友好**：配置和自定义技能都纳入版本控制，便于团队协作。
+- **高效同步**：支持 Git sparse-checkout，只下载你需要的技能，不占用多余空间。
+- **IDE 级体验**：
+    - **已安装 (Installed)**：一目了然查看和卸载已有技能。
+    - **浏览 (Browse)**：探索新技能，✓ 已安装 / ○ 未安装状态清晰可见。
+    - **实时反馈**：操作后自动刷新，状态即时更新。
+
+### 🚀 快速开始
+
+1. **初始化**：
+   ```bash
+   cd skills
+   ./manage_skills.sh sources sync
+   ```
+
+2. **启动界面**：
+   ```bash
+   ./manage_skills.sh
+   ```
+
+3. **操作指南**：
+   - **方向键** 导航
+   - **空格键** 多选
+   - **回车键** 确认执行
+   - **ESC键** 返回/退出
+
+### ⚙️ 配置文件
+
+通过 `skills.conf` 添加新的技能源：
+
+```ini
+[sources.my-custom-skills]
+url = https://github.com/username/my-skills.git
+branch = main
+local_path = thirdparty-skills/my-skills
+```
+
+### 🐛 常见问题
+
+**Q: 在 Browse 界面只看到很少的技能？**
+A: 某些源（如 Anthropic）可能默认使用了 sparse-checkout。
+**解决方法**：删除对应源目录并重新同步。
 ```bash
 rm -rf thirdparty-skills/anthropic
 ./manage_skills.sh sources sync
 ```
 
-**Q: Where are skills installed?**
-A: By default: `~/.gemini/antigravity/skills` (check with `./manage_skills.sh status`)
-
-**Q: Can I reset everything?**
-A: Yes:
-```bash
-rm -rf .state/
-rm -rf ~/.gemini/antigravity/skills/*
-./manage_skills.sh sources sync
-```
-
-## 📄 License
-
-This skills manager is open source. Individual skills retain their original licenses.
+**Q: 技能被安装在哪里？**
+A: 默认链接到 `~/.gemini/antigravity/skills`。
 
 ---
 
