@@ -35,25 +35,7 @@
 >
 > Stop managing symlinks manually. Upgrade your agent workflow! 
 > #AI #Antigravity #DevTools #OpenSource
->
-> ---
->
-> **🐦 Twitter 推文**
->
-> 🚀 发布了！**Antigravity Skills Manager**
->
-> 专为 AI Agent 打造的现代化技能管理工具。用优雅的 TUI 界面一站式管理 PAI、Anthropic 和自定义技能库。
->
-> ✨ 亮点功能：
-> - 📦 多源 Git 仓库统一管理
-> - 🌐 支持 sparse-checkout 按需同步
-> - ⚡️ 极速 TUI 交互 (基于 gum)
-> - 🛠️ 像 IDE 一样浏览和安装技能
->
-> 告别手动软链接，提升你的 Agent 开发效率！
-> #AI #Antigravity #DevTools #开源
 
----
 
 <a name="english"></a>
 ## 🇬🇧 English
