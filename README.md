@@ -216,6 +216,14 @@ The `.state/` directory is gitignored, so your installation state stays local.
 **Q: `./manage_skills.sh list` shows no skills**
 A: Run `./manage_skills.sh sources sync` first to download skills
 
+**Q: `./manage_skills.sh list` shows missing skills (e.g. only 1 skill for Anthropic)**
+A: This happens if the git repository was cloned with sparse-checkout. 
+Fix: Delete the source directory and re-sync:
+```bash
+rm -rf thirdparty-skills/anthropic
+./manage_skills.sh sources sync
+```
+
 **Q: Where are skills installed?**
 A: By default: `~/.gemini/antigravity/skills` (check with `./manage_skills.sh status`)
 
